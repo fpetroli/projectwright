@@ -10,9 +10,13 @@ All notable changes to the projectwright framework are recorded here. Versions f
 - **`/projectwright:upgrade` and its temporary folder**: when deleting the clone of the new version is refused, the upgrade gives the user the command to delete it.
 - **The pane names the task of a proposal by its title too** (`TASK-0008 Release 0.2.0`), not only by its id.
 
+### Fixed
+
+- **The `.gitignore` of a versioned project folder ignored the board template**: the rule `board.html` also matched `assets/board.html` of a plugin copied into the project, so a clone of the project folder had no template and could not write `board.html`. The rule is now `/board.html`, the generated view at the root only.
+
 ### Upgrade notes
 
-- Nothing to configure, no data to convert.
+- In a versioned project folder, change the line `board.html` of `.gitignore` to `/board.html`. Nothing else to configure, no data to convert.
 
 ## [0.2.0] — 2026-10-24
 

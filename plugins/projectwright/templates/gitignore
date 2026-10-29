@@ -24,7 +24,7 @@ __pycache__/
 .cache/
 
 # Generated view of the wiki (scripts/board.py): never versioned
-board.html
+/board.html
 
 # Original copy of the framework files, kept locally as the base of framework.py diff
 .claude/.projectwright-original/
