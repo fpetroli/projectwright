@@ -16,7 +16,11 @@ notes they find that the main search did not are added after its results, as
 "related", so that they widen the picture without pushing the best results down.
 (On a set of real questions: the question as it is found 14 of 19 expected notes in
 the first five, an imagined answer 16, with the right note first in most cases;
-angles merged on an equal footing diluted it to 15, angles added after kept 16.)
+angles merged on an equal footing diluted it to 15, angles added after kept 16.
+On notes picked at random, searched blind by a session that did not know the wiki:
+a first round found 8 of 12, a second round written in the words of the first
+results 10 of 12 — so, when the first results do not answer, search again in the
+words the notes use.)
 
 The wiki (wiki/ and wiki-sources/) is split into passages, one per section of a
 note, each carrying the title of its note. Two searches run together: a word search
