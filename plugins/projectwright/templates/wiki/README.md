@@ -229,3 +229,4 @@ The files provided by the framework — the framework part of the root `CLAUDE.m
 4. **Never**: rename files, reuse IDs, duplicate a fact, write a generated list, touch the cards in `wiki-sources/` (immutable) or write there outside the ingestion flows.
 5. **Code and its normative documents are cited as text** (constraint IDs, paths), never with relative links: they live in another repository.
 6. The lint runs by itself after every write (hook) and, when the project folder is versioned, before every commit (git hook): fix the violations it reports immediately. Periodically, run the full check `/projectwright:wiki-check`.
+7. **Searching the wiki** goes two ways together: following the structure and the links, and `scripts/search.py` of the plugin, which finds the passages close in content wherever they are. Every passage it returns is checked for relevance before it is used.

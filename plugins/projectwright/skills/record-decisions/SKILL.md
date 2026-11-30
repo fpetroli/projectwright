@@ -28,7 +28,7 @@ What to record comes from `$ARGUMENTS` or from the **current working session**: 
 
 ## 3. Census of the session
 
-Go through the session and classify the novelties:
+Go through the session and classify the novelties. To find what each one touches in the wiki — an ADR that already covers it, a note it contradicts or updates, a question it closes — search the wiki by its structure and also by content, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/search.py" "<the novelty in your own words>"` (root `CLAUDE.md`, rule 14):
 
 1. **Decisions taken** → one ADR each (§4);
 2. **New or corrected knowledge** → thematic notes — except what the work of an **open task** found and that is not yet settled: that goes to the task's **Log** (constitution, principle 14; §3.5), and reaches the notes when the task closes. The notes follow the placement rule of the constitution: existing note → update it; new knowledge → new file (in components: the component folder, a feature note prefixed with the component name);

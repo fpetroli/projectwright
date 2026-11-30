@@ -4,6 +4,15 @@ All notable changes to the projectwright framework are recorded here. Versions f
 
 ## [Unreleased]
 
+### Added
+
+- **Searching the wiki by words and by content**: `scripts/search.py "<question>"` returns the passages of the wiki (`wiki/` and `wiki-sources/`) closest to a question, one per note, each with the title, path, section and links of its note, so that Claude can open it and follow the wiki from there. It searches **by words** (BM25, standard library only, words too common in the wiki left out by themselves, in any language) and, when the optional content search is installed, **by content** too, merging the two rankings. On a set of real questions of a project with about 190 files the two together found 14 of the 19 expected notes, the words alone 9.
+- **A new rule: every search of the wiki uses it** (rule 14 of `CLAUDE.md`, operating rule 7 of the constitution): whenever Claude looks for something in the wiki — by structure, links, `wiki-query.py` or a text search — it also runs `search.py`, even only to find related notes it had not thought of; only when it already knows exactly which file to open it does not. A **hook after every text search of the wiki** (Grep, Glob, or `grep`/`rg`/`find` in Bash) runs it on the same words and adds the related passages that the search did not return, above a threshold, as a safety net.
+- **The optional content search (RAG)**: `scripts/rag.py install` installs, once for all the projects of the user, a Python environment with an embedding library and a multilingual model (about 500 MB, in `~/.claude/projectwright/rag/`). Each project then has a small local service (`scripts/embed_service.py`, on 127.0.0.1 only, with a token) that keeps the model in memory and the index of the wiki in `.claude/.projectwright-rag/`, never versioned. Hooks start it at the start of a session, re-index a file of the wiki after Claude writes it (the files changed outside Claude are re-indexed at the next search), and stop it when the last session ends; it also stops after an hour without use and starts again by itself at the next search. **Recovery**: when a search finds it down, the first start is waited for (a few seconds); if it fails, the search goes on by words and the service is started again in the background up to three times, then Claude is warned once. Without the installation, or below `rag.min_wiki_files` files of wiki, the word search works alone. `setup-project`, `adopt-framework` and the `upgrade` that brings it propose the installation; nothing is installed without the user's yes.
+- **`/projectwright:rag`**: shows the state of the content search in plain words — installed, in use or why not, the service, when it will stop, the index, errors — and changes its settings: turned on or off and from what size of the wiki (in `project.yaml`, through `change-setting`), how long the service waits before stopping (`rag.py set idle-stop-minutes`, a setting of the user's computer), install, start, stop.
+- **`project.yaml`: `rag.enabled`** (default `true`) and **`rag.min_wiki_files`** (default 30), both optional; the lint checks them.
+- **The skills search by content too**: `record-decisions`, `integrate-wiki`, `ingest-sources`, `propose-docs`, `audit-code`, `wiki-check` and `manage-tasks` use `search.py` where they look for what a novelty, a claim, a topic, a piece of code or a task touches in the wiki.
+
 ### Changed
 
 - **`/projectwright:upgrade` from a development version**: when the project is at a `-dev` version, the upgrade says that the CHANGELOG entry of the version it goes to also lists what the project already has, and describes what really changes from the plan of the files.
@@ -16,7 +25,10 @@ All notable changes to the projectwright framework are recorded here. Versions f
 
 ### Upgrade notes
 
-- In a versioned project folder, change the line `board.html` of `.gitignore` to `/board.html`. Nothing else to configure, no data to convert.
+- In a versioned project folder, change the line `board.html` of `.gitignore` to `/board.html`, and add `.claude/.projectwright-rag/` (the index and service of the content search, personal and rebuilt by themselves).
+- `CLAUDE.md` gets rule 14 and the constitution operating rule 7 (searching the wiki): the upgrade merges them as framework files; in a project whose language is not English, the constitution's new rule is translated like the rest of it.
+- `project.yaml`: nothing to add — `rag.enabled` and `rag.min_wiki_files` are optional and default to on and 30; add them only to change them.
+- The content search is optional: the upgrade proposes to install it (`rag.py install`, about 500 MB once for the user); without it the word search works alone. No data to convert.
 
 ## [0.2.0] — 2026-10-24
 

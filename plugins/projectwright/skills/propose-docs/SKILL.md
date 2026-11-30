@@ -26,7 +26,7 @@ The cards describe the documents **as of their last ingestion** (`ingested_on`).
 
 ## 3. The search — two directions, one strict filter
 
-Compare the knowledge of the wiki (thematic notes and ADRs) with the claims of the cards:
+Compare the knowledge of the wiki (thematic notes and ADRs) with the claims of the cards. To find, for a topic, both the notes and the cards that speak about it — also with other words — search by structure and also by content, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/search.py" "<the topic>"`:
 
 1. **Documents behind**: knowledge with status `decided` that **supersedes** the claims of a card with `source_kind: reference` → proposal to **update** that document. Cards and notes with the marker `⚠️ Document to update` are the first candidates;
 2. **Clusters without a home**: knowledge with status `decided`, stable and coherent around a topic, that **no reference card covers** → proposal of a **new document**.

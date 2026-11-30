@@ -98,3 +98,4 @@ project:
     tasks.mode: [tracker, wiki]
     tracker.type: [jira, gitlab, github]
     tracker.write_mode: [propose, auto]
+    rag.enabled: [true, false]

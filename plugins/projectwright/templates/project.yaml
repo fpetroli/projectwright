@@ -44,6 +44,10 @@ sources:
 tasks:
   mode: wiki                          # tracker | wiki
 
+rag:                                  # content search of the wiki (RAG), together with the word search
+  enabled: true                       # use it when it is installed (python3 <plugin>/scripts/rag.py install)
+  min_wiki_files: 30                  # below this size of the wiki the word search is enough
+
 tracker:                              # used only when tasks.mode = tracker
   type: null                          # jira | gitlab | github
   project: null                       # project key in the tracker

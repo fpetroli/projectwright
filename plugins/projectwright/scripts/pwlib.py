@@ -214,6 +214,9 @@ def validate_project(project, schema):
                 errors.append("tasks.mode is tracker but %s is empty" % key)
     if get(project, "tracker.write_mode") == "auto" and get(project, "tracker.client_visible") is not False:
         errors.append("tracker.write_mode: auto is forbidden when tracker.client_visible is true")
+    size = get(project, "rag.min_wiki_files")
+    if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size < 0):
+        errors.append("rag.min_wiki_files must be a whole number, 0 or more")
     return errors
 
 

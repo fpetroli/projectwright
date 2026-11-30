@@ -1,5 +1,5 @@
 {
-  "description": "projectwright: lint the wiki after every write; at the start of a session check the plugin setup and give Claude the user's working profile and the dashboard; keep board.html up to date.",
+  "description": "projectwright: lint the wiki after every write; at the start of a session check the plugin setup and give Claude the user's working profile and the dashboard; keep board.html up to date; after a text search of the wiki give Claude the related passages it did not return; keep the local service of the content search of the wiki running while it is used.",
   "hooks": {
     "PostToolUse": [
       {
@@ -18,6 +18,28 @@
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/board.py",
+              "--hook"
+            ]
+          },
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/rag.py",
+              "--hook",
+              "refresh"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/search.py",
               "--hook"
             ]
           }
@@ -62,6 +84,30 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/board.py",
               "--hook"
+            ]
+          },
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/rag.py",
+              "--hook",
+              "session-start"
+            ]
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/rag.py",
+              "--hook",
+              "session-end"
             ]
           }
         ]

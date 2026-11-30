@@ -219,6 +219,8 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 | `propose-improvement` | Turns your changes to the method into an anonymous proposal for the framework |
 | `upgrade` | Brings the project to a new version of the framework, keeping your changes; you decide every conflict |
 | `framework-feedback` | Notes, anonymously, a friction with the framework while you work, to bring to the framework later |
+| **Search** | |
+| `rag` | Shows the state of the content search of the wiki (installed, in use, running, errors) and changes its settings |
 
 ---
 
@@ -229,11 +231,14 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 - **after every write in the wiki**, the lint checks the file; violations go straight back to Claude, which fixes them;
 - **at the start of every session**, Claude receives your working profile (see below) and the dashboard: blocking questions, recent decisions, components, tasks in progress, cards to integrate, lint problems — and a check of the plugin itself: a warning if its version is not the one the project was set up with, or if an installed copy overrides the one in the project;
 - **`board.html` is regenerated** at the start of the session and after every change to the wiki;
+- **after a text search of the wiki**, Claude also receives the related passages that the search did not return (see *Searching the wiki* below);
 - **before every commit** (only if the project folder is versioned), a git hook runs the full lint and blocks the commit on errors.
 
 **The board** — `board.html`, in the project folder, is a read-only view of the tasks of the wiki to open in your browser, laid out like a database: a **Board** view (the pipeline in columns: in progress, blocked, to do, done) and a **Table** view (one row per task, grouped by progress), a search, and the detail of a task beside the list. It works offline, changes nothing and is never versioned. With `/projectwright:manage-tasks` it replaces an external tracker. **The tasks are decided together**: you and Claude both propose them, and Claude never creates, moves, closes or re-prioritises a task on its own — it proposes, and writes after your yes. The proposals wait outside the wiki, and the board beside the chat shows them, to accept, reject or comment. Next to the tasks, both boards keep your **reminders** — "send the e-mail", "update X" — a checklist with an optional date, outside the wiki too: you add them, or Claude proposes them. It shows what the pane beside the chat shows (below), from the same definition.
 
 **The board beside the chat** — `projectwright-board` is an optional second plugin of this marketplace: the tasks of the wiki in a pane beside the Claude Code chat, in a Board or a List view, kept up to date as the wiki changes, with the detail of a task and forms to create and edit one. It shows the same columns, cards and detail as `board.html`. Every change made from the pane goes through Claude, which applies it with `/projectwright:manage-tasks` and the lint: the pane never writes the wiki. It needs `projectwright` of the same version and does not install it; install it with `claude plugin install projectwright-board@projectwright --scope project`, then type `/board`. It is built on an early-access API of Claude Code, and a session followed through Remote Control does not show the pane: use `/board` or `board.html` there. Details in [`plugins/projectwright-board/README.md`](plugins/projectwright-board/README.md).
+
+**Searching the wiki** — every time Claude looks for something in the wiki, besides following its structure and links it runs `search.py`, which finds the passages closest to what it looks for, wherever they are, each with the path of its note so that Claude can open it and follow its links; Claude checks every passage for relevance before using it. The search works **by words** out of the box, with nothing to install. **By content** (RAG) it also finds notes written with other words: that part is optional — a Python environment with an embedding library and a model, about 500 MB, installed once in your user folder for all your projects (`/projectwright:setup-project` proposes it, or run `python3 "<plugin>/scripts/rag.py" install`). It runs in a small local service per project, reachable only from your computer, that starts with the session, keeps its index in `.claude/.projectwright-rag/` (never versioned) up to date note by note, stops after an hour without use, starts again by itself when needed and, if it fails, falls back to the word search while it retries. It is used once the wiki has at least `rag.min_wiki_files` files (30 by default); `/projectwright:rag` shows its state and changes its settings.
 
 **When the skills do not appear** — in a folder trusted for the first time, Claude Code may run the hooks of a plugin copied into the project but not list its skills yet (`/projectwright:…` is then an unknown command): run `/reload-plugins`, or start a new session.
 
@@ -249,6 +254,8 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 | `framework.py` | The framework files: fingerprint, your changes, their exact diff; `vendor` copies the installed plugin into the project; `check` verifies the plugin setup; `upgrade`; `permissions` lets Claude run the plugin's scripts without asking; `renumber-tasks` moves the tasks of an older project to `TASK-NNNN` |
 | `profile.py` | Your working profile: `show`, `add`, `remove` |
 | `proposals.py` | The changes to the tasks Claude proposes and you decide: `add`, `list`, `set` (outside the wiki, never versioned) |
+| `search.py` | Searches the wiki by words and, when installed, by content: `search.py "<question>"` |
+| `rag.py` | The optional content search: `install`, `status`, `start`, `stop`, `set idle-stop-minutes` |
 | `reminders.py` | Your reminders, things to keep in mind that are not tasks: `add` (with an optional date), `list`, `done`, `undo`, `remove` (outside the wiki, never versioned) |
 
 **Your working profile** — Claude learns how *you* like to work: whether you want analyses point by point or prefer to let it proceed, one question at a time or all together, how much detail, which tone. It does not ask: it notices stable preferences — a correction, a choice you make again and again — and records them, one sentence each, in a personal profile that lives **outside your projects** (`~/.claude/projectwright/profile.md`). Every projectwright project reads it at the start of the session, so the experience fits you more and more. It never holds project facts or confidential data, it is never shared with the team, and you can edit or delete it at any time; at the end of a session Claude tells you in one line what it recorded.
@@ -257,7 +264,7 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 
 ## Configuration
 
-- **`project.yaml`** — everything that varies from project to project: name and language, paths (official documentation, code repositories, `utils/`), wiki modules and area codes, components, documentation categories and exclusions, task mode (`wiki` or an external tracker), drafting rules for minutes and documents, git conventions. `CLAUDE.md` imports it, so Claude always sees the current values.
+- **`project.yaml`** — everything that varies from project to project: name and language, paths (official documentation, code repositories, `utils/`), wiki modules and area codes, components, documentation categories and exclusions, task mode (`wiki` or an external tracker), the content search of the wiki (`rag`), drafting rules for minutes and documents, git conventions. `CLAUDE.md` imports it, so Claude always sees the current values.
 - **`schema.yaml`** (in the plugin) — the values of the method, the same for every project: record types, statuses, traffic lights, task progress, required fields, ID formats, the rules of `project.yaml`.
 - **The constitution** (`wiki/README.md`) — the only place where the writing rules of the wiki live; the skills refer to it instead of repeating them.
 

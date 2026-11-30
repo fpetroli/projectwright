@@ -24,7 +24,8 @@ For every component to audit, collect **what must be true**:
 1. the applicable **ADRs**: those of the component (`components/<repo>/decisions/`) and the cross-cutting ones (`decisions/`, especially the areas `ARCH` and `STD`), excluding the `superseded` ones;
 2. the **component folder** (`components/<repo>/`): entry note, scope, choices, feature notes;
 3. the **standards**: the references of the development skills that cover the component (`dev_skills`), and the bridge note of the standards;
-4. the relevant cross-cutting notes (`architecture/`, `domain/` when the modules are active).
+4. the relevant cross-cutting notes (`architecture/`, `domain/` when the modules are active);
+5. what the folders do not show: for each area of the code you check (a flow, a module, a rule it implements), search the wiki also by content, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/search.py" "<what the code does, in your own words>"` — a decision about it may live in a note or an ADR you would not have opened.
 
 When the wiki says nothing about a component, say so in the report: **consistency cannot be checked against a truth that is not written** — and that is already a finding: the component is growing without recorded knowledge.
 

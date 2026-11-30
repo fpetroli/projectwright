@@ -26,7 +26,7 @@ and collect its full output. It covers what a script can judge: links, unique na
 
 ## 3. Semantic layer (your work)
 
-Reading the wiki, check what a script cannot judge:
+Reading the wiki, check what a script cannot judge. For contradictions and repeated facts (points 1, 2, 5), search each substantial fact also by content, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/search.py" "<the fact>"`: it finds the notes that say the same thing, or the opposite, with other words.
 
 1. **Divergences between cards and notes**: for every card marked `integrated` = `yes` in the log, do its claims find a match in the wiki notes? When a note has evolved in **contradiction** with a card, report the pair (card, note) quoting the passages — material for an arbitration by the user or for `/projectwright:propose-docs`.
 2. **Contradictions between notes**: two notes that state incompatible facts (dates, rules, scopes, responsibilities). Quote both.

@@ -37,3 +37,6 @@ __pycache__/
 
 # The user's reminders (scripts/reminders.py): personal
 .claude/.projectwright-reminders.json
+
+# Index and local service of the content search of the wiki (scripts/rag.py): personal, rebuilt by itself
+.claude/.projectwright-rag/
