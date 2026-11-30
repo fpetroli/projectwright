@@ -2,10 +2,21 @@
 """search — finds the passages of the wiki closest to a question. Read-only.
 
 Usage (from the project root, or with --root):
-    python3 search.py "<question>" [--limit 5] [--format md|json]
+    python3 search.py "<the passage that would answer>" [--angle "<other angle>"]... [--limit 5]
+                      [--related 3] [--format md|json]
     python3 search.py --hook      (PostToolUse hook on Grep, Glob and Bash: when Claude searches
                                    the wiki by text, adds the related passages the search did not
                                    return; never fails)
+
+How to write the search (root CLAUDE.md, rule 14): not the question, but the passage
+of a note that would answer it, written in the language of the wiki — an imagined
+answer looks like the notes far more than a question does. Its results come first.
+Each --angle is another search, short, from a different angle of the same need: the
+notes they find that the main search did not are added after its results, as
+"related", so that they widen the picture without pushing the best results down.
+(On a set of real questions: the question as it is found 14 of 19 expected notes in
+the first five, an imagined answer 16, with the right note first in most cases;
+angles merged on an equal footing diluted it to 15, angles added after kept 16.)
 
 The wiki (wiki/ and wiki-sources/) is split into passages, one per section of a
 note, each carrying the title of its note. Two searches run together: a word search
@@ -51,7 +62,7 @@ HOOK_MIN_SIMILARITY = 0.45 # ...or this closeness of content (cosine), for passa
 DEPTH = 30                 # results of each search taken into the merge
 RRF_K = 60
 WIKI_DIRS = ("wiki", "wiki-sources")
-SEARCH_COMMANDS = {"grep", "egrep", "rg", "ag", "find", "git"}
+SEARCH_COMMANDS = {"grep", "egrep", "fgrep", "rg", "ag", "find"}   # and "git grep"
 COMMON = 0.2       # a word found in more than this share of the passages is too common to tell them apart
 
 
@@ -176,11 +187,30 @@ def search(root, question, limit=5, wait=True):
     return merge(by_words, by_content, limit)
 
 
+def search_many(root, main, angles=(), limit=5, related=3):
+    """The results of the main search, then up to `related` notes found only by the angles."""
+    results = [dict(r, found_by="main") for r in search(root, main, limit)]
+    if not angles or related <= 0:
+        return results
+    seen = {r["note"] for r in results}
+    points, best = {}, {}
+    for angle in angles:
+        for i, r in enumerate(search(root, angle, DEPTH // 3, wait=False)):
+            if r["note"] in seen:
+                continue
+            points[r["note"]] = points.get(r["note"], 0.0) + 1.0 / (RRF_K + i + 1)
+            best.setdefault(r["note"], dict(r, found_by="angle"))
+    return results + [best[n] for n in sorted(points, key=lambda n: -points[n])][:related]
+
+
 def render_md(results):
     if not results:
         return "_no passage found_"
-    lines = []
+    lines, related = [], False
     for r in results:
+        if r.get("found_by") == "angle" and not related:
+            lines.append("\nRelated, from the other angles:")
+            related = True
         where = r["path"] + (" — " + r["section"] if r["section"] else "")
         lines.append("- **%s** (`%s`)\n  %s" % (r["title"], where, r["excerpt"]))
     return "\n".join(lines)
@@ -206,29 +236,62 @@ def in_wiki(root, path):
     return any(p == r / d or r / d in p.parents for d in WIKI_DIRS)
 
 
-def bash_query(root, command):
-    """The query of a grep/rg/find command over the wiki, or ""."""
+def search_segments(command):
+    """The parts of a shell command that run a search program (grep, rg, ag, find, git grep).
+
+    Only the program at the start of each simple command counts, so that a command that
+    merely mentions one of them (a commit message, a script) is not taken for a search;
+    a here-document is never read as commands.
+    """
+    command = command.split("<<", 1)[0]
     try:
-        parts = shlex.split(command)
+        lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        tokens = list(lex)
     except ValueError:
-        return ""
-    if not parts or not SEARCH_COMMANDS & {os.path.basename(x) for x in parts}:
-        return ""
-    if not any(d in command for d in WIKI_DIRS):
-        return ""
-    for sep in ("|", "&&", ";", "||"):   # only the search itself, not what its output is piped to
-        if sep in parts:
-            parts = parts[:parts.index(sep)]
-    words = []
-    for i, x in enumerate(parts):
-        if x.startswith("-") or os.path.basename(x) in SEARCH_COMMANDS or any(d in x for d in WIKI_DIRS):
+        return []
+    segments, current = [], []
+    for t in tokens + [";"]:
+        if t and set(t) <= set("|&;()"):
+            if current:
+                segments.append(current)
+            current = []
+        else:
+            current.append(t)
+    out = []
+    for seg in segments:
+        while seg and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", seg[0]):  # VAR=value before the program
+            seg = seg[1:]
+        if not seg:
             continue
-        if "/" in x or x.endswith(".md"):
+        prog = os.path.basename(seg[0])
+        if prog in SEARCH_COMMANDS:
+            out.append(seg[1:])
+        elif prog == "git":
+            rest = seg[1:]
+            while rest and rest[0].startswith("-"):  # git options before the subcommand (-C <dir>, -c <x>, …)
+                rest = rest[2:] if rest[0] in ("-C", "-c") else rest[1:]
+            if rest and rest[0] == "grep":
+                out.append(rest[1:])
+    return out
+
+
+def bash_query(root, command):
+    """The query of a grep/rg/ag/find command over the wiki, or ""."""
+    for args in search_segments(command):
+        if not any(d in a for a in args for d in WIKI_DIRS):
             continue
-        if i and parts[i - 1] in ("-n", "-m", "-A", "-B", "-C", "--max-count", "-type", "-maxdepth"):
-            continue
-        words.append(x)
-    return query_words(" ".join(words))
+        words = []
+        for i, x in enumerate(args):
+            if x.startswith("-") or any(d in x for d in WIKI_DIRS) or "/" in x or x.endswith(".md"):
+                continue
+            if i and args[i - 1] in ("-m", "-A", "-B", "-C", "--max-count", "-type", "-maxdepth", "-mindepth"):
+                continue
+            words.append(x)
+        query = query_words(" ".join(words))
+        if query:
+            return query
+    return ""
 
 
 def tool_query(root, data):
@@ -299,13 +362,15 @@ def main():
     if "--hook" in sys.argv[1:]:
         return run_hook()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("question")
+    ap.add_argument("question", help="the passage that would answer (an imagined answer), in the language of the wiki")
+    ap.add_argument("--angle", action="append", default=[], help="another, short search from a different angle")
     ap.add_argument("--limit", type=int, default=5)
+    ap.add_argument("--related", type=int, default=3, help="notes found only by the angles, added after")
     ap.add_argument("--format", choices=["md", "json"], default="md")
     ap.add_argument("--root")
     args = ap.parse_args()
     root, _project, _schema = pwlib.start(args.root)
-    results = search(root, args.question, args.limit)
+    results = search_many(root, args.question, args.angle, args.limit, args.related)
     warn = rag.warning(root)
     if warn:
         print(warn, file=sys.stderr)
