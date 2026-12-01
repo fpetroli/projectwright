@@ -99,3 +99,5 @@ project:
     tracker.type: [jira, gitlab, github]
     tracker.write_mode: [propose, auto]
     rag.enabled: [true, false]
+    git.committed_by: [human]
+    git.project_folder_committed_by: [claude, human]

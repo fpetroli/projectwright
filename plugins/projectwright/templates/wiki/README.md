@@ -20,7 +20,7 @@ wiki/
 │   └── glossary.md                  domain terms and recurring ambiguities
 ├── project/                  ── stable context: goals, actors, scope, plan, method, team and roles
 │   ├── team-and-roles.md            organisations, anonymous roles, people, transcription fixes
-│   └── development-workflow.md      branches, commits, merge requests, review (when known)
+│   └── development-workflow.md      branches, commits, merge requests, review, releases
 ├── decisions/                ── cross-cutting ADRs, one file each
 ├── questions/                ── cross-cutting questions, one file each
 ├── roadmap.md                ── phases, goals and dependencies of the project

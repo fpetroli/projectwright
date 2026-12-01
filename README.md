@@ -81,7 +81,7 @@ If you have documents (minutes, specifications, analyses), put them in the proje
 
 ### 6. Version the project folder (optional)
 
-The project folder is **not** versioned by default: your code repositories keep their own git. If you want to share the wiki with your team, or simply keep its history, ask Claude to version it — it runs `scaffold.py project --git`, which initialises git, adds a `.gitignore` that keeps the code repositories out, and a git hook that checks the wiki before every commit. Without versioning, back the folder up.
+The project folder is **not** versioned by default: your code repositories keep their own git. If you want to share the wiki with your team, or simply keep its history, ask Claude to version it — it runs `scaffold.py project --git`, which initialises git, adds a `.gitignore` that keeps the code repositories out, and a git hook that checks the wiki before every commit. From then on Claude commits and pushes the project folder by itself at the end of every session that changes it (`git.project_folder_committed_by`, default `claude`; set it to `human` to do it yourself) — the code repositories stay yours. Without versioning, back the folder up.
 
 ### A colleague joining a versioned project
 
@@ -186,7 +186,8 @@ Before writing code on a component, Claude reads the open questions that concern
 
 ### Rules that always hold
 
-- **Commits, pushes and merge requests are always yours**: Claude prepares the commands and the text of the merge request following your team's development workflow (a note of the wiki: branches, commits, merge requests, review), never runs them.
+- **Your code repositories are yours**: commits, pushes, tags and merge requests are always run by you — Claude prepares the commands and the text of the merge request following your team's development workflow (a note of the wiki: branches, commits, merge requests, review, releases). The default workflow develops on `dev` and keeps `main` for releases, each marked with an annotated tag `vX.Y.Z`; change it as you like (`git` in `project.yaml`, and the note).
+- **The project folder, when versioned, is Claude's**: by default Claude commits and pushes it by itself at the end of every session that changes it; set `git.project_folder_committed_by: human` to do it yourself.
 - **Every session that decides something closes by recording it** (`/projectwright:record-decisions`), automatically.
 - **No silent choices**: conflicts between sources, between standards and decisions, between code and wiki are always put in front of you.
 
@@ -264,7 +265,7 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 
 ## Configuration
 
-- **`project.yaml`** — everything that varies from project to project: name and language, paths (official documentation, code repositories, `utils/`), wiki modules and area codes, components, documentation categories and exclusions, task mode (`wiki` or an external tracker), the content search of the wiki (`rag`), drafting rules for minutes and documents, git conventions. `CLAUDE.md` imports it, so Claude always sees the current values.
+- **`project.yaml`** — everything that varies from project to project: name and language, paths (official documentation, code repositories, `utils/`), wiki modules and area codes, components, documentation categories and exclusions, task mode (`wiki` or an external tracker), the content search of the wiki (`rag`), drafting rules for minutes and documents, git conventions and defaults (main and development branch, who commits the project folder). `CLAUDE.md` imports it, so Claude always sees the current values.
 - **`schema.yaml`** (in the plugin) — the values of the method, the same for every project: record types, statuses, traffic lights, task progress, required fields, ID formats, the rules of `project.yaml`.
 - **The constitution** (`wiki/README.md`) — the only place where the writing rules of the wiki live; the skills refer to it instead of repeating them.
 

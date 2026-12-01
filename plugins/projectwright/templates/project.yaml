@@ -65,8 +65,10 @@ drafting:                             # read by /projectwright:draft-minutes and
     suffixes: []
 
 git:                                  # the rest of the workflow (branches, merge requests, review): wiki/project/development-workflow.md
-  main_branch: main                   # reference branch for safe IDs
-  committed_by: human                 # commits and pushes are run by people
+  main_branch: main                   # code repositories: only releases, each with an annotated tag vX.Y.Z; project folder: its branch, reference for safe IDs
+  dev_branch: dev                     # code repositories: where development happens; null = work directly from main_branch
+  committed_by: human                 # code repositories: commits, pushes and merge requests are run by people
+  project_folder_committed_by: claude # versioned project folder: claude commits and pushes it at the end of sessions | human
   convention: conventional-commits
   scope_required: true
 

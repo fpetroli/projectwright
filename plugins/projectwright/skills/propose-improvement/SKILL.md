@@ -72,4 +72,4 @@ In each deviation ADR included in the proposal, set `upstream: proposed` and upd
 
 ## 5. Closing
 
-Summary for the user: proposals written and where; deviations included and marked `proposed`; the parts that were generalised or left out; if the project folder is versioned, the ready-to-paste git commands for it (commits and pushes are run by the user).
+Summary for the user: proposals written and where; deviations included and marked `proposed`; the parts that were generalised or left out; if the project folder is versioned, what was committed and pushed (root `CLAUDE.md`, rule 8 — by default Claude does it), or the ready-to-paste git commands when `git.project_folder_committed_by` is `human`.

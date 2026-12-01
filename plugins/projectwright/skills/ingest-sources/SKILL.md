@@ -131,4 +131,4 @@ Cards do not contain wikilinks to wiki notes, which may not exist: cards cite do
    - divergences from the development standards to carry into integration;
    - any REMOVED documents waiting for instructions;
    - the next step: `/projectwright:integrate-wiki`;
-   - if the project folder is versioned, the ready-to-paste git commands (commits and pushes are run by the user).
+   - if the project folder is versioned: what was committed and pushed (root `CLAUDE.md`, rule 8 — by default Claude does it), or the ready-to-paste git commands when `git.project_folder_committed_by` is `human`.

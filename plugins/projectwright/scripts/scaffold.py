@@ -9,7 +9,7 @@ Usage:
         Creates project.yaml (from the template, if missing), docs/ (when it is the
         documentation folder), utils/, repositories/,
         the ingestion log, and the framework files: CLAUDE.md, the constitution, wiki-sources/README.md, the dashboard notes,
-        team-and-roles.md, roadmap.md; writes the lock file of the framework files
+        team-and-roles.md, development-workflow.md (the default workflow), roadmap.md; writes the lock file of the framework files
         (.claude/projectwright.lock.json) and their original copy when missing.
         The project folder is NOT versioned by default (code repositories have their own git).
         With --git, or when the folder is already a git repository, it also writes .gitignore,
@@ -51,6 +51,7 @@ FILES = [  # template (relative to templates/) -> destination (relative to the r
     ("wiki/dashboard/knowledge-map.md", "wiki/dashboard/knowledge-map.md"),
     ("wiki/dashboard/glossary.md", "wiki/dashboard/glossary.md"),
     ("wiki/project/team-and-roles.md", "wiki/project/team-and-roles.md"),
+    ("wiki/project/development-workflow.md", "wiki/project/development-workflow.md"),
     ("wiki/roadmap.md", "wiki/roadmap.md"),
 ]
 GIT_FILES = [  # only when the project folder is versioned with git (on request)

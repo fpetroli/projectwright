@@ -40,6 +40,16 @@ Look at an existing repository before going on, and report to the user:
 - **How the team contributes** — `CONTRIBUTING*`, merge request or pull request templates (`.github/pull_request_template.md`, `.gitlab/merge_request_templates/`), a description of branches and reviews in the README: the team's development workflow. Propose to ingest them with the documentation; integration writes them into `wiki/project/development-workflow.md` (created from the plugin template when missing). If the repository works differently from the others, the note says so in its section "Differences between repositories".
 - **Files for AI assistants** — `CLAUDE.md`, `CLAUDE.local.md`, `.claude/`, `AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md` and similar: Claude would load some of them when working in the repository, with rules that may contradict those of the project, and a delivered repository should not contain them (root `CLAUDE.md`, map of the project). Propose to move their content into the wiki or into a development skill and to remove them from the repository; **the user decides**, and removing them is a change of the code repository that the user commits.
 
+## 2c. Branches
+
+The default workflow of the framework (root `CLAUDE.md`, rule 8; `wiki/project/development-workflow.md`) develops on `git.dev_branch` (default `dev`) and keeps `git.main_branch` (default `main`) for releases, each with an annotated tag `vX.Y.Z`. Compare it with the repository (`git -C repositories/<name> branch -a`, `git -C repositories/<name> tag --list 'v*'`) and tell the user in plain words:
+
+- **It already follows it** (or there is no repository yet): nothing to do.
+- **It has no development branch**: propose to create it from the main branch and give the ready-to-paste commands, run by the user — `git -C <absolute path> switch -c <dev_branch> <main_branch>`, then `git -C <absolute path> push -u origin <dev_branch>` (without a remote, only the first).
+- **It works differently** (another branch model, or a contributing guide that describes one): the team's way wins — propose to record it in `wiki/project/development-workflow.md` (in the section "Differences between repositories" when only this repository differs) and, if the whole team works that way, to change the default with `/projectwright:change-setting`.
+
+Claude never creates branches or tags in a code repository by itself.
+
 ## 3. Register and create
 
 1. Add the component to `components` in `project.yaml`:
@@ -61,4 +71,4 @@ Look at an existing repository before going on, and report to the user:
 
 ## 4. Check and close
 
-Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"` and fix any violation. If the project folder is versioned, give the user the ready-to-paste git commands for it (commits and pushes are run by the user).
+Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"` and fix any violation. If the project folder is versioned, commit and push it as rule 8 of the root `CLAUDE.md` says (by default Claude does it; with `git.project_folder_committed_by: human`, give the user the ready-to-paste commands). For the code repository give the ready-to-paste commands of §2c, if any (run by the user).

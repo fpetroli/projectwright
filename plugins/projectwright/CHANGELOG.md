@@ -4,7 +4,23 @@ All notable changes to the projectwright framework are recorded here. Versions f
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **A default development workflow for the code repositories**: development on `git.dev_branch` (default `dev`; work branches start from it and merge back into it), `git.main_branch` (default `main`) only for releases, each marked with an annotated tag `vX.Y.Z`; urgent fixes start from the main branch and go back into the development branch. It is a default: the team changes it in `project.yaml` (`git.dev_branch: null` to work directly from the main branch) and in the note of the workflow.
+- **`wiki/project/development-workflow.md` is created at setup**, by the scaffold, with the default workflow already written (branches, target of merge requests, a new section "Releases"); what the team really does replaces it.
+- **`/projectwright:add-repository` checks the branches** of the repository against the workflow: when the development branch is missing it gives the commands to create it; when the repository works differently it proposes to record the difference.
+- **`project.yaml`: `git.dev_branch`** and **`git.project_folder_committed_by`** (`claude` | `human`); the lint checks the values.
+
+### Changed
+
+- **The versioned project folder is committed and pushed by Claude**, by default, at the end of every session that changes it and after `/projectwright:record-decisions` — after integrating the remote, stopping on a conflict or when the git hook blocks the commit. With `git.project_folder_committed_by: human` Claude prepares the commands as before. The code repositories do not change: commits, pushes, tags and merge requests stay with the user (rule 8 of `CLAUDE.md`, rewritten in three points).
+- The skills that close with git commands (`setup-project`, `add-repository`, `record-decisions`, `ingest-sources`, `change-setting`, `upgrade`, `propose-improvement`, `adopt-framework`) follow the new rule 8.
+
+### Upgrade notes
+
+- `CLAUDE.md`: rule 8 and the map of the project change; the upgrade merges them as framework files.
+- `project.yaml`: add `git.dev_branch` and `git.project_folder_committed_by`. **Ask the user** before writing them, explaining the defaults in plain words: whether the code repositories follow the default workflow (`dev` for development, `main` for tagged releases) or another one — `git.dev_branch: null` if they work directly from the main branch — and, when the project folder is versioned, whether Claude should commit and push it from now on (`claude`) or they keep doing it (`human`). Without the key Claude behaves as with `claude`: write the user's answer explicitly.
+- Data: if `wiki/project/development-workflow.md` is missing, create it from the template, in the project language, with the answer above; if it exists, add the section "Releases" and the default only where the note says nothing, never over what the team wrote.
 
 ## [0.3.0] — 2026-11-30
 

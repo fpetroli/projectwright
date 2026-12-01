@@ -34,7 +34,7 @@ User input: $ARGUMENTS (the setting to change and the new value, in plain words)
 | `rag.*` | Nothing to migrate: the content search of the wiki follows by itself. `rag.enabled: false` stops the service of the project and leaves the word search only (the installation and the index stay); `rag.min_wiki_files` changes from what size of the wiki it is used. The time the service waits before it stops is not here: it belongs to the user's machine (`/projectwright:rag`). |
 | `tracker.*` | `client_visible: true` forbids `write_mode: auto` (the lint checks it). Changing tracker type or project: the keys cited in the wiki stay as history; say so. |
 | `drafting.*` | No migration: the rules apply to documents written from now on; existing minutes and documents are official documents and are not rewritten. |
-| `git.*` | No migration of history. If `wiki/project/development-workflow.md` contradicts the new value, align the note. |
+| `git.*` | No migration of history. If `wiki/project/development-workflow.md` contradicts the new value, align the note. `git.dev_branch`: for each code repository that lacks the new branch, give the user the ready-to-paste commands to create and push it (`git -C <repository> switch -c <branch> <main branch>`, then `git -C <repository> push -u origin <branch>`); `null` means the team works directly from the main branch — align the note. `git.project_folder_committed_by`: from the next closing Claude commits and pushes the project folder (`claude`) or prepares the commands (`human`). |
 | `dev_skills` | Only names of folders that exist in `.claude/skills/`; the skill itself is created or removed by the user (or by `/projectwright:create-dev-skill`, when available). |
 
 Changes of several keys together (for example `tasks.mode` with `tracker.*`) are one change, with one ADR.
@@ -50,4 +50,4 @@ Changes of several keys together (for example `tasks.mode` with `tracker.*`) are
 1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"`: it validates `project.yaml` against the schema and the coherence of the wiki with it. Fix every violation.
 2. Record an **`ADR-MET`** (template `${CLAUDE_PLUGIN_ROOT}/templates/records/decision.md`): "<setting>: <old> → <new>", with the reason, the migration done (with counts) and what was left as history. It is **not** a framework deviation: no `framework_deviation`.
 3. Update the dashboard where the change shows (for example the components, or a note in "Where we are").
-4. Summary for the user, with — if the project folder is versioned — the ready-to-paste git commands (commits and pushes are run by the user).
+4. Summary for the user, with — if the project folder is versioned — what was committed and pushed (root `CLAUDE.md`, rule 8 — by default Claude does it), or the ready-to-paste git commands when `git.project_folder_committed_by` is `human`.
