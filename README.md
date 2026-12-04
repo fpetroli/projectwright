@@ -156,6 +156,7 @@ A few principles shape this layout:
 ### The wiki is the memory
 
 - **One fact, one place.** Every piece of knowledge has one home; the other notes link it with `[[wikilinks]]`, by file name. File names are unique and never renamed, so links never break.
+- **The present, apart from the history.** Notes and the dashboard say how things are now; decisions, closed tasks and roadmaps keep the history. The release state of a component lives in two fields of its entry note, and the dashboard and the board read it from there. Releases and upgrades are recorded like decisions, and the lint points at notes that still cite a decision already replaced.
 - **Epistemic statuses.** Every note says how far it can be trusted: `decided`, `assumed`, `hypothesis`, `conflicting`, `undecided`, `informational`, `superseded`. A wiki where everything is "decided" no longer tells the verified from the supposed.
 - **Hierarchy of truth.** Human documentation → wiki → code → chat. No source wins automatically: when two sources disagree, you decide. What is said in chat becomes true only when it is recorded in the wiki.
 - **One file per record**, with a YAML frontmatter that works as a small database: decisions `ADR-<CODE>-NNNN`, questions `Q-<CODE>-NNNN`, tasks `TASK-NNNN` (one number for the whole project). The code of decisions and questions is an area of the project (`PRJ`, `MET`, `ARCH`…) or a component (`WS`…); a task tells its component by its folder. IDs are never reused.
@@ -229,9 +230,9 @@ All skills are invoked as `/projectwright:<name>`. You can also just ask in plai
 
 **Hooks** — installed by the plugin, nothing to configure:
 
-- **after every write in the wiki**, the lint checks the file; violations go straight back to Claude, which fixes them;
+- **after every write in the wiki**, the lint checks the file and what it touches — its links, its id, the tasks that block it, and the notes that still cite a decision just superseded; violations go straight back to Claude, which fixes them. Checking one file stays fast however big the wiki grows; the whole wiki is checked before every commit and at the end of the skills that write;
 - **at the start of every session**, Claude receives your working profile (see below) and the dashboard: blocking questions, recent decisions, components, tasks in progress, cards to integrate, lint problems — and a check of the plugin itself: a warning if its version is not the one the project was set up with, or if an installed copy overrides the one in the project;
-- **`board.html` is regenerated** at the start of the session and after every change to the wiki;
+- **`board.html` is regenerated** at the start of the session and after every change to a task;
 - **after a text search of the wiki**, Claude also receives the related passages that the search did not return (see *Searching the wiki* below);
 - **before every commit** (only if the project folder is versioned), a git hook runs the full lint and blocks the commit on errors.
 

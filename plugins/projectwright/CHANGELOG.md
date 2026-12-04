@@ -4,7 +4,26 @@ All notable changes to the projectwright framework are recorded here. Versions f
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **The release state of a component has one home**: the entry note of a component gets two fields, `release` (the last release, e.g. `"1.2.0"`) and `in_development` (the version being developed, e.g. `"1.3.0-dev"`), in quotes, empty when there is none. `wiki-query.py dashboard` shows them in the table of the components and `board.html` in its header; the notes link the entry note instead of copying the number. The lint asks for the quotes.
+- **The lint finds notes left behind by a decision**: a current record — note, component, dashboard, open question, open task — that cites a superseded decision is a violation, unless the same line also cites the decision in force; a dated line — a task's log, a timeline — is history and is not checked. When Claude marks a decision as superseded, the hook lists the notes that still cite it, so that they are updated in the same session.
+- **Present and history kept apart** (constitution, principle 7): notes and the dashboard say only how things are now — "Where we are" in a few lines, not a chronology; the history lives in the ADRs, the outcomes of the tasks, the roadmaps and the CHANGELOG.
+- **`record-decisions` records events too**: a release, a new development version, an upgrade of the framework, a migration is a novelty like a decision — its state is updated where it lives and every note that repeats it is found and updated.
+
+### Changed
+
+- **The lint after every write checks only the file written and what it touches** — its links, its name and id, the decisions it cites, the tasks that block it, its component, and, for a decision just superseded, the notes that still cite it — with the same results as the whole check on that file. On a wiki of about 1,700 files a write costs about 0.03 s instead of 2.4 s. The whole wiki is still checked by the git hook before every commit, by `wiki-check`, and at the end of the skills that write (`record-decisions`, `integrate-wiki`, `ingest-sources`, `manage-tasks`).
+- **`board.html` is regenerated only when a task or `project.yaml` changes**, and reads only the task files: about 0.5 s instead of 1.4 s on the same wiki.
+- **The content search recognises changed files by their content**: date and size are only a quick filter, so a copy, a `git pull` or a change of branch that touches the dates of many files re-indexes only those whose text changed. On a wiki of about 1,700 files whose dates had all changed: 0.2 s instead of about 13 minutes.
+
+### Upgrade notes
+
+- The constitution (principle 7, the section on components, operating rule 6) and the template of `project-status.md` change: the upgrade merges them as framework files; in a project whose language is not English, the new text is translated like the rest of it.
+- Data: for every component that has releases, add `release` and, when one is in development, `in_development` to its entry note (ask the user the versions when the wiki does not say them clearly), then take the version numbers out of the notes and of `project-status.md` that repeated them, linking the entry note instead.
+- Data: run the lint — it now reports the current notes that cite a superseded decision. For each one, cite the decision in force (or keep the old one only next to it, as history); ask the user only when it is not clear which decision is in force.
+- Data: rewrite "Where we are" in `project-status.md` as the present in a few lines, when it has grown into a chronology; the history it held is already in the decisions.
+- Nothing to do for the content search: the index gains the fingerprints of the files by itself, at the first refresh, without re-indexing.
 
 ## [0.4.0] — 2026-12-01
 
