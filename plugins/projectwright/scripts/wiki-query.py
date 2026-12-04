@@ -41,12 +41,14 @@ class NotFound(Exception):
     """The record asked for is not in the wiki."""
 
 
-def records(root, project):
-    """Every wiki file with a valid frontmatter, as a dict with some extra keys."""
+def records(root, project, folder=None):
+    """Every wiki file with a valid frontmatter, as a dict with some extra keys.
+
+    folder: only the files in folders of that name (e.g. "tasks"), without reading the others."""
     comps = {c.get("name"): c for c in (pwlib.get(project, "components") or []) if isinstance(c, dict)}
     out = []
     for p in pwlib.wiki_files(root):
-        if p.name == "README.md":
+        if p.name == "README.md" or (folder and p.parent.name != folder):
             continue
         fm, err, _text = pwlib.read_frontmatter(p)
         if fm is None:
@@ -269,7 +271,8 @@ def cmd_deviations(root, project, args):
     return "\n\n".join(out)
 
 
-C_COLS = [("component", link), ("code", "code"), ("status", "component_status")]
+C_COLS = [("component", link), ("code", "code"), ("status", "component_status"), ("release", "release"),
+          ("in development", "in_development")]
 
 
 P_COLS = [("proposal", "id"), ("kind", "kind"), ("task", "task"), ("summary", "summary")]
@@ -320,7 +323,9 @@ def dashboard_sections(root, project):
     decisions.sort(key=lambda r: (str(r.get("updated") or ""), str(r.get("created") or ""), r["_name"]), reverse=True)
     notes = {r["_name"]: r for r in recs if r.get("type") == "component"}
     comps = [{"_name": c.get("name"), "code": c.get("code"),
-              "component_status": notes.get(c.get("name"), {}).get("component_status", "(entry note missing)")}
+              "component_status": notes.get(c.get("name"), {}).get("component_status", "(entry note missing)"),
+              "release": notes.get(c.get("name"), {}).get("release"),
+              "in_development": notes.get(c.get("name"), {}).get("in_development")}
              for c in pwlib.get(project, "components") or [] if isinstance(c, dict)]
     tasks = None
     if pwlib.get(project, "tasks.mode") == "wiki":

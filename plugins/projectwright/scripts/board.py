@@ -12,7 +12,8 @@ never edited and never versioned (it is in .gitignore).
 Usage (from the project root, or with --root):
     python3 board.py [--open]        writes board.html (and opens it in the browser)
     python3 board.py --hook          for the Claude Code hooks: regenerates silently,
-                                     only inside a projectwright project, never fails
+                                     only inside a projectwright project, never fails;
+                                     after a write, only when a task or project.yaml changed
 """
 import argparse
 import datetime
@@ -42,14 +43,23 @@ def load_script(name, filename):
 def collect(root, project):
     """The tasks of the wiki, in full, as `wiki-query.py task --format json` gives them to the pane."""
     query = load_script("wiki_query_mod", "wiki-query.py")
-    tasks = [query.task_detail(root, r) for r in query.records(root, project) if r.get("type") == "task"]
+    tasks = [query.task_detail(root, r) for r in query.records(root, project, folder="tasks") if r.get("type") == "task"]
     tasks.sort(key=lambda t: t["name"])
     try:
         reminders = load_script("reminders_mod", "reminders.py").listed(root)
     except Exception:
         reminders = []  # an unreadable file of reminders never stops the board
+    components = []
+    for c in pwlib.get(project, "components") or []:
+        if not isinstance(c, dict):
+            continue
+        note = Path(root) / "wiki" / "components" / str(c.get("name")) / ("%s.md" % c.get("name"))
+        fm = (pwlib.read_frontmatter(note)[0] if note.is_file() else None) or {}
+        components.append({"name": c.get("name"), "code": c.get("code"),
+                           "release": pwlib.plain(fm.get("release")), "in_development": pwlib.plain(fm.get("in_development"))})
     return {
         "project": {"name": pwlib.get(project, "project.name") or Path(root).name,
+                    "components": components,
                     "version": pwlib.get(project, "framework.version") or "?",
                     "tasks_mode": pwlib.get(project, "tasks.mode") or "wiki",
                     "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
@@ -84,12 +94,12 @@ def main():
         if root is None or pwlib.check_python():
             return 0
         path = ((event or {}).get("tool_input") or {}).get("file_path")
-        if path:  # after a write: regenerate only when the wiki changed
+        if path:  # after a write: regenerate only when a task or the configuration changed
             try:
                 rp = pwlib.rel(root, Path(path).resolve())
             except ValueError:
                 return 0
-            if not (rp.startswith("wiki/") or rp.startswith("wiki-sources/") or rp == "project.yaml"):
+            if not ((rp.startswith("wiki/") and "tasks" in Path(rp).parts[:-1]) or rp == "project.yaml"):
                 return 0
         try:
             write(root, pwlib.load_project(root))

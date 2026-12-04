@@ -16,6 +16,7 @@ It writes service.json (port, token, pid) once it listens, and stops by itself
 after `--idle` seconds without requests.
 """
 import argparse
+import hashlib
 import json
 import os
 import secrets
@@ -35,6 +36,13 @@ from fastembed import TextEmbedding     # noqa: E402  (optional installation)
 INDEX_VERSION = 1
 
 
+def content_hash(path):
+    try:
+        return hashlib.sha1(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
 class Index:
     """Vectors of the passages of the wiki, kept up to date file by file."""
 
@@ -42,7 +50,7 @@ class Index:
         self.root, self.model_name, self.folder = Path(root), model_name, Path(folder)
         self.model = TextEmbedding(model_name, cache_dir=str(models_dir))
         self.lock = threading.Lock()
-        self.files = {}      # rel path -> {"stamp": [mtime, size]}
+        self.files = {}      # rel path -> {"stamp": [mtime, size], "hash": sha1 of the content}
         self.meta = []       # one dict per passage (note, title, path, section, excerpt, links)
         self.vectors = np.zeros((0, 1), dtype=np.float32)
         self.ready = False
@@ -80,14 +88,28 @@ class Index:
         return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
 
     def refresh(self):
-        """Re-index only the files that changed, were added or were removed. Returns how many."""
+        """Re-index only the files whose content changed, were added or were removed. Returns how many.
+
+        Date and size are only a quick filter: a file with a new date (a copy, a git checkout
+        or pull) is read and re-indexed only when its content is different."""
         with self.lock:
-            current = {}
+            current, changed, touched = {}, set(), False
             for path in pwlib.wiki_files(self.root):
+                rp = pwlib.rel(self.root, path)
                 st = path.stat()
-                current[pwlib.rel(self.root, path)] = [st.st_mtime, st.st_size]
-            changed = {p for p, s in current.items() if self.files.get(p, {}).get("stamp") != s}
+                stamp = [st.st_mtime, st.st_size]
+                old = self.files.get(rp, {})
+                entry = {"stamp": stamp, "hash": old.get("hash")}
+                if old.get("stamp") != stamp or not old.get("hash"):
+                    entry["hash"] = content_hash(path)
+                    touched = True
+                    if entry["hash"] != old.get("hash") and (old.get("stamp") != stamp or not old):
+                        changed.add(rp)
+                current[rp] = entry
             gone = set(self.files) - set(current)
+            if touched and not (changed or gone) and self.ready:
+                self.files = current  # only dates changed: remember them, nothing to re-index
+                self._save()
             if changed or gone or not self.ready:
                 drop = changed | gone
                 keep = [i for i, m in enumerate(self.meta) if m["path"] not in drop]
@@ -102,9 +124,10 @@ class Index:
                     meta += [{k: n[k] for k in ("note", "title", "path", "section", "links")}
                              | {"excerpt": search.excerpt(n["text"])} for n in new]
                 self.meta, self.vectors = meta, vectors
-                self.files = {p: {"stamp": s} for p, s in current.items()}
+                self.files = current
                 if changed or gone:
                     self.updated = time.strftime("%Y-%m-%dT%H:%M:%S")
+                if changed or gone or touched:
                     self._save()
                 self.ready = True
             return len(changed) + len(gone)

@@ -12,7 +12,11 @@ Checks, without ever correcting:
                placeholders like [[<name>]] are ignored
   ids          ADR/Q/T records: id well formed, matching type, file name and area,
                known code, not duplicated, in a folder named as the type requires
-  superseded   a superseded decision has superseded_by
+  superseded   a superseded decision has superseded_by; a current record (note, component,
+               dashboard, open question, open task — not decisions, closed records, cards or
+               roadmaps) does not cite a superseded decision unless the same line also cites
+               the decision that replaced it (present and history kept apart); a dated
+               line (a task's log, a timeline) is history and is not checked
   components   every component of project.yaml has wiki/components/<name>/<name>.md
                of type component with the same code; no unregistered component folder
   cards        every file in wiki-sources/ (except README.md) is a source-card
@@ -22,9 +26,13 @@ Checks, without ever correcting:
 Usage:
     python3 wiki-lint.py [--root <project root>]
     python3 wiki-lint.py --hook        (Claude Code PostToolUse hook: reads the event
-                                        from stdin, checks only when the written file is
-                                        in wiki/ or wiki-sources/, reports only what
-                                        concerns that file, on stderr, exit code 2)
+                                        from stdin; when the written file is in wiki/ or
+                                        wiki-sources/ it checks only that file and what it
+                                        touches — its links, ids, blocking tasks, the records
+                                        that cite it when it is a superseded decision — and
+                                        reports on stderr, exit code 2; the whole wiki is
+                                        checked by the git pre-commit hook and at the end of
+                                        the skills that write)
 Exit code: 0 = sound, 1 = violations, 2 = violations in --hook mode, 3 = configuration error.
 """
 import argparse
@@ -95,19 +103,67 @@ def lint(root, project, schema):
                     name, ", ".join(pwlib.rel(root, q) for q in paths))))
     names = set(by_name)
 
-    values = schema.get("values", {})
-    types = schema.get("types", {})
-    date_fields = set(schema.get("dates", []))
-    link_fields = set(schema.get("wikilinks", []))
-    id_rx = re.compile(schema.get("ids", {}).get("id", r"^(?P<prefix>[A-Z]+)-(?P<code>[A-Z]{2,8})-(?P<number>[0-9]{4})$"))
-    project_id_rx = re.compile(schema.get("ids", {}).get("project_id", r"^(?P<prefix>[A-Z]+)-(?P<number>[0-9]{4})$"))
-    codes = pwlib.known_codes(project)
+    ctx = Context(root, project, schema, names)
     ids_seen = {}
     entry_notes = {}
     tasks = {}
+    records = {}
 
     for p in files:
         rp = pwlib.rel(root, p)
+        fm, out = check_file(ctx, p, rp)
+        v += out
+        if fm is None:
+            continue
+        records[p.stem] = (rp, fm, p)
+        ftype = fm.get("type")
+        if fm.pop("_id_ok", False):
+            ids_seen.setdefault(fm.get("id"), []).append(rp)
+        if ftype == "component":
+            entry_notes[p.stem] = (rp, fm, p)
+        if ftype == "task":
+            tasks[p.stem] = (rp, fm)
+
+    for rid, paths in sorted(ids_seen.items()):
+        if len(paths) > 1:
+            for rp in paths:
+                v.append(("ids", rp, "id %s duplicated: %s" % (rid, ", ".join(paths))))
+
+    status = {n: (fm.get("status"), pwlib.links_in(fm.get("superseded_by"))) for n, (_rp, fm, _p) in records.items()
+              if fm.get("type") == "decision"}
+    for name, (rp, fm, p) in records.items():
+        v += stale_citations(rp, fm, p, status)
+    v += component_checks(root, project, entry_notes)
+    v += blocks(tasks)
+    v += versioning(root, project)
+    return v
+
+
+class Context:
+    """What the checks of a single file need to know about the project and the schema."""
+
+    def __init__(self, root, project, schema, names):
+        self.root = Path(root)
+        self.project = project
+        self.names = names
+        self.values = schema.get("values", {})
+        self.types = schema.get("types", {})
+        self.date_fields = set(schema.get("dates", []))
+        self.link_fields = set(schema.get("wikilinks", []))
+        self.id_rx = re.compile(schema.get("ids", {}).get("id", r"^(?P<prefix>[A-Z]+)-(?P<code>[A-Z]{2,8})-(?P<number>[0-9]{4})$"))
+        self.project_id_rx = re.compile(schema.get("ids", {}).get("project_id", r"^(?P<prefix>[A-Z]+)-(?P<number>[0-9]{4})$"))
+        self.codes = pwlib.known_codes(project)
+
+
+def check_file(ctx, p, rp):
+    """The checks of one file that need nothing but the file itself and the list of names.
+
+    Returns (frontmatter or None, violations)."""
+    v = []
+    names, values, types = ctx.names, ctx.values, ctx.types
+    date_fields, link_fields, codes = ctx.date_fields, ctx.link_fields, ctx.codes
+    id_rx, project_id_rx = ctx.id_rx, ctx.project_id_rx
+    if True:
         if pwlib.has_bom(p):
             v.append(("encoding", rp, "UTF-8 with BOM: save it without BOM"))
         fm, err, text = pwlib.read_frontmatter(p)
@@ -117,15 +173,15 @@ def lint(root, project, schema):
                 v.append(("links", rp, "line %d: broken link [[%s]]" % (n, target)))
 
         if p.name == "README.md":
-            continue
+            return None, v
         if fm is None:
             v.append(("frontmatter", rp, err))
-            continue
+            return None, v
 
         ftype = fm.get("type")
         if ftype not in types:
             v.append(("frontmatter", rp, "type %r not allowed (allowed: %s)" % (ftype, ", ".join(types))))
-            continue
+            return None, v
         rules = types[ftype]
         for field in rules.get("required", []):
             if pwlib.empty(fm.get(field)):
@@ -173,7 +229,7 @@ def lint(root, project, schema):
                     v.append(("ids", rp, "file name needs a short title after the id: %s-<short-title>.md" % rid))
                 elif not p.stem.startswith(rid + "-"):
                     v.append(("ids", rp, "file name must start with the id %s" % rid))
-                ids_seen.setdefault(rid, []).append(rp)
+                fm["_id_ok"] = True
             folder = rules.get("folder")
             if folder and p.parent.name != folder:
                 v.append(("ids", rp, "a %s lives in a folder named %s/" % (ftype, folder)))
@@ -181,19 +237,70 @@ def lint(root, project, schema):
         if fm.get("status") == "superseded" and pwlib.empty(fm.get("superseded_by")):
             v.append(("superseded", rp, "status superseded without superseded_by"))
 
+        if ftype == "component":
+            for field in ("release", "in_development"):
+                value = fm.get(field)
+                if not pwlib.empty(value) and not isinstance(value, str):
+                    v.append(("frontmatter", rp, "%s: write the version in quotes, e.g. %s: \"%s\"" % (field, field, value)))
+
         top = Path(rp).parts[0]
         if top == "wiki-sources" and ftype != "source-card":
             v.append(("cards", rp, "files in wiki-sources/ are ingestion cards (type source-card)"))
-        if ftype == "component":
-            entry_notes[p.stem] = (rp, fm, p)
-        if ftype == "task":
-            tasks[p.stem] = (rp, fm)
+    return fm, v
 
-    for rid, paths in sorted(ids_seen.items()):
-        if len(paths) > 1:
-            for rp in paths:
-                v.append(("ids", rp, "id %s duplicated: %s" % (rid, ", ".join(paths))))
 
+def is_current(fm, p):
+    """A record that states the present: not a decision, a card, a closed record or a roadmap."""
+    ftype = fm.get("type")
+    if ftype in ("decision", "source-card"):
+        return False
+    if ftype == "task" and fm.get("progress") in CLOSED:
+        return False
+    if ftype == "question" and fm.get("lifecycle") == "closed":
+        return False
+    return not (p.stem == "roadmap" or p.stem.endswith("-roadmap"))
+
+
+DATED = re.compile(r"\s*(?:[-*+]|\d+\.)\s+\**\d{4}-\d{2}-\d{2}\b")
+
+
+def stale_citations(rp, fm, p, status):
+    """A current record citing a superseded decision, with no word of what replaced it on that line.
+
+    status: decision name -> (status, [names it is superseded by])."""
+    if fm is None or not is_current(fm, p):
+        return []
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    out = []
+    lines = text.splitlines()
+    for n, target in body_links(text):
+        st = status.get(target)
+        if not st or st[0] != "superseded":
+            continue
+        chain, seen, todo = set(), set(), list(st[1])
+        while todo:  # every decision that replaced it, directly or later
+            t = todo.pop()
+            if t in seen:
+                continue
+            seen.add(t)
+            chain.add(t)
+            todo += (status.get(t) or (None, []))[1]
+        line = lines[n - 1]
+        if DATED.match(line):  # a dated line — a task's log, a timeline — is history
+            continue
+        if not any("[[%s" % c in line for c in chain):
+            now = ", ".join("[[%s]]" % c for c in sorted(chain)) or "a later decision"
+            out.append(("superseded", rp, "line %d: [[%s]] is superseded by %s — cite the decision in force, "
+                        "or keep the old one only as history next to it" % (n, target, now)))
+    return out
+
+
+def component_checks(root, project, entry_notes):
+    v = []
+    root = Path(root)
     comp_dir = root / "wiki" / "components"
     registered = {c.get("name"): c for c in (pwlib.get(project, "components") or []) if isinstance(c, dict)}
     for name, comp in registered.items():
@@ -218,8 +325,6 @@ def lint(root, project, schema):
     for name, (rp, _fm, p) in entry_notes.items():
         if p.parent.parent != comp_dir or p.parent.name != name:
             v.append(("components", rp, "an entry note lives in wiki/components/<name>/<name>.md"))
-    v += blocks(tasks)
-    v += versioning(root, project)
     return v
 
 
@@ -279,6 +384,84 @@ def report(violations, stream):
         print("  - %s — %s" % (rp, msg) if rp else "  - " + msg, file=stream)
 
 
+def lint_one(root, project, schema, path):
+    """The violations of one written file and of what it touches, without reading the whole wiki.
+
+    Same checks as lint(), restricted: the file itself; its name and id against the names of
+    all the files (listed, not read); the decisions it cites (read); when it is a superseded
+    decision, the current records that cite it; when it is a task, the tasks that block it;
+    when it is an entry note, its component."""
+    root = Path(root)
+    path = Path(path)
+    rp = pwlib.rel(root, path)
+    files = pwlib.wiki_files(root)
+    by_name = {}
+    for p in files:
+        if p.name != "README.md":
+            by_name.setdefault(p.stem, []).append(p)
+    names = set(by_name)
+    v = []
+    if path.name != "README.md" and len(by_name.get(path.stem, [])) > 1:
+        v.append(("names", rp, "file name '%s.md' not unique: %s" % (
+            path.stem, ", ".join(pwlib.rel(root, q) for q in by_name[path.stem]))))
+    ctx = Context(root, project, schema, names)
+    fm, out = check_file(ctx, path, rp)
+    v += out
+    if fm is None:
+        return v
+    ftype = fm.get("type")
+    if fm.pop("_id_ok", False):
+        rid = str(fm.get("id"))
+        same = [q for q in files if q != path and (q.stem == rid or q.stem.startswith(rid + "-"))]
+        for q in same:  # a file name starts with its id: a clash shows in the names
+            qfm, _e, _t = pwlib.read_frontmatter(q)
+            if qfm and str(qfm.get("id")) == rid:
+                v.append(("ids", rp, "id %s duplicated: %s" % (rid, ", ".join(sorted([rp, pwlib.rel(root, q)])))))
+
+    cache = {}
+
+    def status_of(name):
+        if name not in cache:
+            p = by_name.get(name, [None])[0]
+            dfm = pwlib.read_frontmatter(p)[0] if p is not None else None
+            cache[name] = ((dfm.get("status"), pwlib.links_in(dfm.get("superseded_by")))
+                           if dfm and dfm.get("type") == "decision" else None)
+        return cache[name]
+
+    class Lazy(dict):
+        def get(self, name, default=None):
+            st = status_of(name) if name.startswith("ADR-") else None
+            return st if st is not None else default
+
+    status = Lazy()
+    v += stale_citations(rp, fm, path, status)
+    if ftype == "decision" and fm.get("status") == "superseded":
+        needle = "[[%s" % path.stem
+        for q in files:  # the current records that still cite it: only the text is read
+            if q == path or q.name == "README.md":
+                continue
+            try:
+                if needle not in q.read_text(encoding="utf-8", errors="replace"):
+                    continue
+            except OSError:
+                continue
+            qfm = pwlib.read_frontmatter(q)[0]
+            for _c, qrp, msg in stale_citations(pwlib.rel(root, q), qfm, q, status):
+                if "[[%s]]" % path.stem in msg.split(" is superseded")[0]:
+                    v.append(("superseded", rp, "%s cites it as current (%s): update it" % (qrp, msg.split(":")[0])))
+    if ftype == "task":
+        tasks = {path.stem: (rp, fm)}
+        for b in pwlib.links_in(fm.get("blocked_by")):
+            p = by_name.get(b, [None])[0]
+            bfm = pwlib.read_frontmatter(p)[0] if p is not None else None
+            if bfm and bfm.get("type") == "task":
+                tasks[b] = (pwlib.rel(root, p), bfm)
+        v += [x for x in blocks(tasks) if x[1] == rp]
+    if ftype == "component":
+        v += [x for x in component_checks(root, project, {path.stem: (rp, fm, path)}) if x[1] == rp]
+    return v
+
+
 def hook_mode(args):
     pwlib.setup_output()
     try:
@@ -304,7 +487,7 @@ def hook_mode(args):
     except pwlib.ConfigError as e:
         print("wiki-lint: %s" % e, file=sys.stderr)
         return 2
-    mine = [x for x in lint(root, project, schema) if x[1] == rp]
+    mine = [x for x in lint_one(root, project, schema, Path(path).resolve()) if x[1] == rp]
     if not mine:
         return 0
     print("wiki-lint: %d violation(s) in %s — fix them now (rules: wiki/README.md):" % (len(mine), rp),

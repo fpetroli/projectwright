@@ -349,7 +349,11 @@ document.getElementById("search").addEventListener("input", function (e) { state
 var done = TASKS.filter(function (t) { return t.progress === "done"; }).length;
 document.title = DATA.project.name + " — tasks";
 document.getElementById("icon").textContent = String(DATA.project.name || "?").slice(0, 2).toUpperCase();
-document.getElementById("meta").innerHTML = "<span>" + esc(DATA.project.name) + " · projectwright " + esc(DATA.project.version) + "</span><span>" +
+var releases = (DATA.project.components || []).filter(function (c) { return c.release || c.in_development; }).map(function (c) {
+  return esc(c.name) + (c.release ? " " + esc(c.release) : "") + (c.in_development ? " (" + esc(c.in_development) + " in development)" : "");
+}).join(" · ");
+document.getElementById("meta").innerHTML = "<span>" + esc(DATA.project.name) + " · projectwright " + esc(DATA.project.version) + "</span>" +
+  (releases ? "<span>" + releases + "</span>" : "") + "<span>" +
   TASKS.length + " tasks · " + done + " done</span><span>generated " + esc(DATA.project.generated) + " from the wiki</span>";
 try { state.view = localStorage.getItem("pw-board-view") || state.view; } catch (e) { /* storage not available */ }
 progressBar();
