@@ -316,7 +316,7 @@ A colleague who installs the plugin later gets the latest released version: the 
 | `plugins/projectwright-board/` | The optional board beside the chat (see below) |
 | `plugins/projectwright/CHANGELOG.md` | Changes by version, with the upgrade notes for an existing project |
 
-**Branches.** `main` holds only released versions, each with its tag (`v0.4.0`): it is what the marketplace installs, so users always get a stable version. Development happens on `dev`, with `-dev` versions; at a release `dev` is merged into `main` and the release is tagged.
+**Branches.** `main` holds only released versions, each with its tag (`v0.5.0`): it is what the marketplace installs, so users always get a stable version. Development happens on `dev`, with `-dev` versions; at a release `dev` is merged into `main` and the release is tagged.
 
 To try a change to the plugin before publishing it, add your local clone as a marketplace (`claude plugin marketplace add ./projectwright --scope project` from a test project): a plugin from a local marketplace is loaded straight from its folder, so your edits apply at the next `/reload-plugins`. `claude plugin validate .` checks the marketplace and the plugin manifests.
 
