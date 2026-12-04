@@ -19,6 +19,8 @@ For Claude, the same picture comes from `wiki-query.py dashboard` (in the `scrip
 
 ## Where we are
 
+Only the present, in a few lines; the history is in the decisions, the closed tasks and the roadmaps.
+
 - <phase of the project, with a link to the note that describes it>
 - <state of each hot topic, with links to ADRs and notes>
 
@@ -30,9 +32,9 @@ For Claude, the same picture comes from `wiki-query.py dashboard` (in the `scrip
 
 ## Components
 
-One line per component, pointing to its entry note.
+One line per component, pointing to its entry note. Its release and version in development are computed by `wiki-query.py dashboard` from the entry note: never copy them here.
 
-- [[<repo>]] — <one line: state of the component>
+- [[<repo>]] — <one line: what the component is doing now>
 
 ## In progress
 

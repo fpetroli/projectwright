@@ -49,4 +49,4 @@ Rules:
 
 ## Closing
 
-The lint runs after every write: fix what it reports. Summarise the tasks and reminders created or changed, and the proposals written; say that the boards show them — the pane beside the chat at once, `board.html` in the browser — and, if the project folder is versioned, give the ready-to-paste git commands for it (commits and pushes are run by the user).
+The lint runs after every write, on the file written: fix what it reports; at the end, run the whole check, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"`, and fix the violations you introduced. Summarise the tasks and reminders created or changed, and the proposals written; say that the boards show them — the pane beside the chat at once, `board.html` in the browser — and, if the project folder is versioned, give the ready-to-paste git commands for it (commits and pushes are run by the user).

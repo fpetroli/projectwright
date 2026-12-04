@@ -72,5 +72,5 @@ If a claim of a card **contradicts an existing note**, **STOP and ask the user**
    ```
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/ingestion-diff.py" --mark-integrated <card> [<card> …]
    ```
-3. The lint runs by itself after every write: if it reports violations in what you wrote, fix them.
+3. The lint runs by itself after every write, on the file written and what it touches: if it reports violations in what you wrote, fix them; at the end, run the whole check, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"`, and fix the violations you introduced.
 4. Summary for the user: cards integrated; notes created and updated; ADRs and questions created, closed or superseded; conflicts arbitrated; notes and ADRs `conflicting`; the 🔴 points that stop the code; if the project folder is versioned, the ready-to-paste git commands (commits and pushes are run by the user).

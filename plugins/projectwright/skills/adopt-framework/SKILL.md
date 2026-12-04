@@ -59,7 +59,7 @@ Read the constitution (`wiki/README.md`) first: every record follows it. Then, i
 - **Provenance**: in every record, `source` says where it came from — `"adopted from <path in the old folder>"`. Keep the meaning; rewrite the form to the framework's (headings of the templates, in the project language). Content in another language is translated into the project language.
 - **Never resolve a contradiction alone**: two old notes that disagree, or a note that contradicts an official document, become a question with both versions quoted (hierarchy of truth).
 
-The lint runs after every write: fix what it reports.
+The lint runs after every write, on the file written: fix what it reports.
 
 ## 5. Code repositories
 

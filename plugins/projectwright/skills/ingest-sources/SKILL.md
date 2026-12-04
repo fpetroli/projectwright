@@ -123,7 +123,7 @@ Cards do not contain wikilinks to wiki notes, which may not exist: cards cite do
 
 ## 8. Closing
 
-1. The lint runs by itself after every write; if it reports violations in the cards you wrote, fix them.
+1. The lint runs by itself after every write; if it reports violations in the cards you wrote, fix them; at the end, run the whole check, `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-lint.py"`, and fix the violations you introduced.
 2. Summary for the user:
    - documents **ingested**, **updated** and **ignored** in this round;
    - divergences arbitrated and evolutions recorded;
